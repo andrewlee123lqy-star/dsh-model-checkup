@@ -39,6 +39,7 @@ window.__ModuleLoader__.load({
       QUESTIONS_AS_KEYS: 'The model used question IDs as JSON keys. The answers were recovered and scored. The format point was lost.',
       RESULT_ORDER: 'Each assigned question ID must appear once, in order.', ROW_SCHEMA: 'One or more result objects violate the field contract.',
       q4Note: 'Q4 checks observable language constraints. The meaning of the explanation is available for review in the report.',
+      q4Question: 'Question: Explain overfitting in one sentence. Include “泛化” and “噪声”, omit “训练”, “模型”, and “数据”, and use 25–45 Chinese characters.',
     };
     const zh = {
       tab: '模型体检', intro: '体检包含五道文字题。模型请求限时 90 秒。',
@@ -71,6 +72,7 @@ window.__ModuleLoader__.load({
       QUESTIONS_AS_KEYS: '模型把题号写成了 JSON 的字段。已读取答案并逐题判分，JSON 格式项失分。',
       RESULT_ORDER: '本次题号须各出现一次且顺序固定。', ROW_SCHEMA: '至少一题的对象字段不合规范。',
       q4Note: 'Q4 自动检查可量化的文字约束，解释是否准确可在下方查看原答案。',
+      q4Question: '题目：一句话解释“过拟合”，包含“泛化”和“噪声”，禁用“训练”、“模型”、“数据”，25–45 个汉字。',
     };
 
     const css = `
@@ -171,6 +173,7 @@ window.__ModuleLoader__.load({
           h('summary', null, `${row.id} · ${t(row.dimension)}`,
             h('span', { className: `status ${row.pass ? 'good' : 'bad'}` }, t(row.pass ? 'passed' : 'failed'))),
           h('div', { className: 'details-body' },
+            row.id === 'Q4' && h('p', null, t('q4Question')),
             h('p', null, `${t('answer')} · ${row.answer ?? '—'}`),
             row.expected && h('p', null, `${t('expected')} · ${row.expected}`),
             row.hanCount !== undefined && h('p', null, `${t('hanCount')} · ${row.hanCount}`),
@@ -199,7 +202,7 @@ window.__ModuleLoader__.load({
           return result.value;
         }
 
-        function Page() {
+        function Page({ standalone = false } = {}) {
           const locale = React.useSyncExternalStore(subscribeLocale, getLocale);
           const connected = React.useSyncExternalStore(subscribeConnection, getConnection) === 'connected';
           const [catalog, setCatalog] = React.useState(null);
@@ -281,7 +284,9 @@ window.__ModuleLoader__.load({
           }
 
           return h('main', { className: 'dsh-checkup' },
-            h('style', null, css), h('p', { className: 'muted' }, t('intro')),
+            h('style', null, css),
+            standalone && h('h1', { style: { fontSize: '1.5rem', margin: '0 0 12px' } }, t('tab')),
+            h('p', { className: 'muted' }, t('intro')),
             h('form', { onSubmit: start },
               h('div', { className: 'selectors' },
                 h('div', { className: 'model-field' },
@@ -337,6 +342,15 @@ window.__ModuleLoader__.load({
                       t(record.key === report?.key ? 'current' : 'view'))))))))));
         }
 
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: namespace }, () =>
+          h('div', { style: { width: '100%', height: '100%', minHeight: 0, overflow: 'auto' } },
+            h(Page, { standalone: true }))));
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist', id: namespace, order: 2, label: () => t('tab'),
+        }, ({ size }) => h('svg', {
+          width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+          strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
+        }, h('circle', { cx: 12, cy: 12, r: 9 }), h('path', { d: 'M5.5 12H9l2-4.5 2.5 9 2-4.5h3' }))));
         ctx.slots.inject('plugins.tab', () => ctx.slots.register({
           name: 'plugins.tab', id: namespace, order: 15, label: () => t('tab'),
         }, Page));
