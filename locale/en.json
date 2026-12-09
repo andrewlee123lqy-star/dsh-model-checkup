@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Model checkup",
+    "description": "Open Model checkup in Plugins and choose a connected model. Five short questions cover math, logic, instruction following, and state tracking. Compare JSON compliance, time to first text, and reported token usage within 60 seconds."
+  }
+}

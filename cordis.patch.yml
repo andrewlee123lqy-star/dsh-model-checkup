@@ -1,0 +1,4 @@
+- insert:
+    - id: local-model-checkup
+      name: '@local/dsh-model-checkup'
+      config: {}

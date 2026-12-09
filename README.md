@@ -1,0 +1,13 @@
+# 模型体检
+
+在 DeepSeek Harness 的「插件 → 模型体检」中选择已接入的模型，再点「开始体检」。每次用一个流式请求回答同一套五题。报告显示各题判分、总耗时、首字延迟和服务商返回的 Token 用量。当前浏览器的本地存储只保留最近 5 份报告供横向对比，较旧的报告会自动删除。
+
+- 题集覆盖组合与模运算、条件概率、演绎逻辑、指令遵循和状态追踪。每题 1 分，纯 JSON 和字段契约合格另计 1 分。答题准确率按 5 题计算。能从包装文字或以题号为字段的 JSON 中恢复的答案照常判分，JSON 格式项失分。没有可读取的答案时显示「未能判分」。
+- Q3 以「前提矛盾」和由三句话推出的说谎人数为判分锚点。Q4 计 25 至 45 个汉字，检查一句话、必含词和三个禁用词。解释原文保留供人工查看。
+- 选定模型后，可从「推理档位」选择该模型声明支持的档位。「自动选择」依次尝试 `low`、`minimal`、`medium`，没有匹配项时由服务商适配器决定。报告和历史对比显示请求使用的档位。
+- Host 在 50 秒内结束请求，界面在 60 秒内结束等待。请求使用 `temperature=0` 和 8,192 Token 的输出上限。实际参数是否生效取决于服务商适配器。
+- 首字延迟从派发流式请求到第一段可见作答文本。总耗时包括模型目录校验、流式请求和评分。服务商未返回用量时，界面显示「—」。
+
+## Model checkup
+
+Open **Plugins → Model checkup**, choose a connected model and a supported reasoning effort, then start a run. Automatic mode tries `low`, `minimal`, and `medium` in that order before deferring to the provider adapter. The browser keeps the latest five reports for comparison and automatically deletes older reports. The fixed five-question set gives one point per correct answer and one additional point for strict JSON and schema compliance. The Host request budget is 50 seconds. The interface stops waiting within 60 seconds.
