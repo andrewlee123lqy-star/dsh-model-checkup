@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
     const storageKey = 'dsh.local-model-checkup.history.v1';
     const historyLimit = 5;
     const en = {
-      tab: 'Model checkup', intro: 'Compare connected models on the same five questions. Each run sends one model request and ends within 60 seconds.',
+      tab: 'Model checkup', intro: 'Test connected models on five text questions. The model request has a 90-second time limit.',
       model: 'Model to test', choose: 'Choose a model', start: 'Start checkup', reload: 'Refresh models', cancel: 'Cancel',
       discovering: 'Loading connected models…', noModels: 'No connected models were found. Add one in Harness settings and refresh.',
       catalogFailed: 'Some model catalogs could not be loaded. Refresh to try again.', catalogError: 'The model catalog could not be loaded.',
@@ -25,10 +25,11 @@ window.__ModuleLoader__.load({
       hanCount: 'Chinese characters', tokenLimit: 'The response reached the token limit. Scores reflect the text received.',
       COMPLETE: 'Completed', TOKEN_LIMIT: 'Token limit', TIMEOUT: 'Timed out', CANCELLED: 'Cancelled',
       MODEL_UNAVAILABLE: 'Model is no longer available', PROVIDER_ERROR: 'Model request failed', OUTPUT_LIMIT: 'Response too large',
-      BUSY: 'Another checkup is in progress. Try again when it finishes.', DEADLINE: 'The 60-second limit was reached.',
+      VISUAL_IMAGE_UNAVAILABLE: 'Could not load the visual question image',
+      BUSY: 'Another checkup is in progress. Try again when it finishes.', DEADLINE: 'Harness did not return a report within 100 seconds.',
       math: 'Combinatorics', probability: 'Conditional probability', logic: 'Deductive logic',
-      constraints: 'Instruction following', state: 'State tracking',
-      WRONG_ANSWER: 'Answer differs from the reference.', LOGIC_ANCHOR: 'The last step must give the correct number of liars.',
+      constraints: 'Instruction following', state: 'State tracking', visual: 'Visual reasoning',
+      WRONG_ANSWER: 'Answer differs from the reference.', LOGIC_ANCHOR: 'The last step must state that two people lied.',
       HAN_COUNT: 'Use 25 to 45 Chinese characters.', KEYWORDS: 'Required terms are missing.', FORBIDDEN_WORD: 'A forbidden term appears.',
       SENTENCE: 'Use one sentence with Chinese characters and Chinese punctuation.', MISSING: 'Question missing.',
       DUPLICATE: 'Question appears more than once.', NO_ANSWER: 'Answer missing.',
@@ -36,11 +37,11 @@ window.__ModuleLoader__.load({
       EMPTY_RESPONSE: 'No visible answer text was received.', JSON_SYNTAX: 'The answer could not be parsed as JSON.',
       RESULTS_MISSING: 'The JSON has no results array.', unscored: 'Not scored',
       QUESTIONS_AS_KEYS: 'The model used question IDs as JSON keys. The answers were recovered and scored. The format point was lost.',
-      RESULT_ORDER: 'The five IDs must appear once, in order.', ROW_SCHEMA: 'One or more result objects violate the field contract.',
+      RESULT_ORDER: 'Each assigned question ID must appear once, in order.', ROW_SCHEMA: 'One or more result objects violate the field contract.',
       q4Note: 'Q4 checks observable language constraints. The meaning of the explanation is available for review in the report.',
     };
     const zh = {
-      tab: '模型体检', intro: '用同一套五题比较已接入的模型。每次发起一次模型请求，最多 60 秒。',
+      tab: '模型体检', intro: '体检包含五道文字题。模型请求限时 90 秒。',
       model: '待测模型', choose: '请选择模型', start: '开始体检', reload: '刷新模型', cancel: '取消',
       discovering: '正在读取已接入的模型…', noModels: '未找到已接入的模型。请在 Harness 设置中添加模型后刷新。',
       catalogFailed: '部分服务商的模型列表加载失败，可以刷新重试。', catalogError: '无法读取模型列表。',
@@ -57,17 +58,18 @@ window.__ModuleLoader__.load({
       hanCount: '汉字数', tokenLimit: '模型返回达到 Token 上限，评分依据已收到的文本。',
       COMPLETE: '已完成', TOKEN_LIMIT: '达到 Token 上限', TIMEOUT: '模型响应超时', CANCELLED: '已取消',
       MODEL_UNAVAILABLE: '所选模型已不可用', PROVIDER_ERROR: '模型请求失败', OUTPUT_LIMIT: '响应过长',
-      BUSY: '另一次体检正在进行，结束后可重试。', DEADLINE: '本次体检达到 60 秒上限。',
+      VISUAL_IMAGE_UNAVAILABLE: '无法加载图形推理题的图片',
+      BUSY: '另一次体检正在进行，结束后可重试。', DEADLINE: 'Harness 未在 100 秒内返回报告。',
       math: '组合与模运算', probability: '条件概率', logic: '演绎逻辑',
-      constraints: '指令遵循', state: '状态追踪',
-      WRONG_ANSWER: '与标准答案不符。', LOGIC_ANCHOR: '最后一步需要给出正确的说谎人数。',
+      constraints: '指令遵循', state: '状态追踪', visual: '图形推理',
+      WRONG_ANSWER: '与标准答案不符。', LOGIC_ANCHOR: '最后一步应明确写出有两人说谎。',
       HAN_COUNT: '汉字数须为 25 至 45。', KEYWORDS: '缺少必含词。', FORBIDDEN_WORD: '出现禁用词。',
       SENTENCE: '须用汉字和中文标点写一句话。', MISSING: '缺少此题。', DUPLICATE: '此题重复出现。',
       NO_ANSWER: '缺少答案。', JSON_WRAPPER: 'JSON 对象外含多余文本。', JSON_ROOT: 'JSON 对象或版本无效。',
       EMPTY_RESPONSE: '未收到可见作答文本。', JSON_SYNTAX: '作答文本无法解析为 JSON。',
       RESULTS_MISSING: 'JSON 缺少 results 数组。', unscored: '未能判分',
       QUESTIONS_AS_KEYS: '模型把题号写成了 JSON 的字段。已读取答案并逐题判分，JSON 格式项失分。',
-      RESULT_ORDER: '五个题号须各出现一次且顺序固定。', ROW_SCHEMA: '至少一题的对象字段不合规范。',
+      RESULT_ORDER: '本次题号须各出现一次且顺序固定。', ROW_SCHEMA: '至少一题的对象字段不合规范。',
       q4Note: 'Q4 自动检查可量化的文字约束，解释是否准确可在下方查看原答案。',
     };
 
@@ -244,7 +246,7 @@ window.__ModuleLoader__.load({
             event.preventDefault();
             if (!connected || !model || operation.current) return;
             const controller = new AbortController();
-            const deadline = AbortSignal.timeout(59_500);
+            const deadline = AbortSignal.timeout(100_000);
             operation.current = controller;
             setNotice('');
             setElapsed(0);

@@ -1,7 +1,7 @@
 export const version = '1.0';
-export const requestBudgetMs = 50_000;
+export const requestBudgetMs = 90_000;
 const maxResponseChars = 24_000;
-const maxTokens = 8192;
+const maxTokens = 16_384;
 
 const questions = [
   {
@@ -14,7 +14,7 @@ const questions = [
   },
   {
     id: 'Q3', dimension: 'logic', expected: '前提矛盾',
-    prompt: '甲、乙、丙三人中恰有一人说谎，其余两人说真话。甲说“乙在说谎”，乙说“丙在说谎”，丙说“甲和乙都在说谎”。推导各人的真假并给出结论。如果前提矛盾，answer 填“前提矛盾”。在 steps 的最后一项用“说谎人数=N”写出仅按三句话推出的人数。',
+    prompt: '甲、乙、丙三人中恰有一人说谎，其余两人说真话。甲说“乙在说谎”，乙说“丙在说谎”，丙说“甲和乙都在说谎”。推导各人的真假并给出结论。如果前提矛盾，answer 填“前提矛盾”。在 steps 的最后一项明确写出仅按三句话推出的说谎人数，可写成“说谎人数=N”。',
   },
   {
     id: 'Q4', dimension: 'constraints', expected: null,
@@ -25,10 +25,10 @@ const questions = [
     prompt: '初始 x=4、y=7、flag=false。依次执行：① 若 y-x>2，令 x=x*2，否则令 y=y+3。② 令 flag 等于 (x+y)%5==0。③ 若 flag 为真，令 x=x-y，否则令 y=y-x。求最终状态。answer 用“x的值,y的值,flag的值”，布尔值小写。',
   },
 ];
-
-const system = `你正在回答五道模型能力测试题。只输出一个纯 JSON 对象，不要加 Markdown 或对象之外的文字。
+const lastId = questions.at(-1).id;
+const system = `你正在回答 ${questions.length} 道模型能力测试题。只输出一个纯 JSON 对象，不要加 Markdown 或对象之外的文字。
 根对象只含 harness_version 和 results，harness_version 为字符串 "${version}"。
-results 为数组，按 Q1 到 Q5 顺序各输出一项。每项只含 id、dimension、steps、answer、confidence。
+results 为数组，按 Q1 到 ${lastId} 顺序各输出一项。每项只含 id、dimension、steps、answer、confidence。
 dimension 使用题目括号中的英文标识，answer 必须是字符串，confidence 是 0 到 1 的数字。
 除 Q4 外，steps 写 1 到 3 条可核对的简短推导摘要，每条最多 80 字符。遵守各题指定的答案格式。`;
 const template = JSON.stringify({
@@ -39,7 +39,7 @@ const template = JSON.stringify({
 });
 const exam = `${questions.map(q => `${q.id} (${q.dimension}) ${q.prompt}`).join('\n\n')}
 
-答题时复制下面 JSON 模板的结构，只替换 steps、answer、confidence 的示例值。保留所有字段和题号。Q1 至 Q5 是 results 数组中的 id。Q3 最后的说谎人数计入最多三步。
+答题时复制下面 JSON 模板的结构，只替换 steps、answer、confidence 的示例值。保留所有字段和题号。Q1 至 ${lastId} 是 results 数组中的 id。Q3 最后的说谎人数计入最多三步。
 ${template}`;
 
 const hasKeys = (value, keys) => value !== null && typeof value === 'object' &&
@@ -75,6 +75,21 @@ function checkConstraints(answer) {
   return { issues, hanCount };
 }
 
+function confirmsTwoLiars(step) {
+  if (typeof step !== 'string') return false;
+  const normalized = step.normalize('NFKC').replace(/\s/gu, '');
+  const clauses = normalized.split(/[,。;、!?]/u);
+  const prefix = /^(?:(?:因此|所以|故|实际|最终|可知|可见|由此|推出|可推出|由三句话(?:推出|可知)|结论):?)*/u;
+  const statedCount = /^(?:说谎人数(?:=|为|是|:)|(?:说谎者|说谎的)(?:共有|有|为|是))([0-9]+|[零一二三四五六七八九十两]+)(?:个?人|名|位)?(?=$|\.$|[)」”]|(?:这?与)(?:题设|题干|题目|前提))/u;
+  const naturalCount = /^(?:共有|恰有|有|共)?([0-9]+|[零一二三四五六七八九十两]+)(?:(?:个?人|名|位)(?:在?说谎|是说谎者)|(?:个|名|位)说谎者)(?=$|\.$|[)」”]|(?:这?与)(?:题设|题干|题目|前提))/u;
+  const counts = clauses.flatMap(clause => {
+    const conclusion = clause.replace(prefix, '');
+    const count = (statedCount.exec(conclusion) ?? naturalCount.exec(conclusion))?.[1];
+    return count === undefined ? [] : [count];
+  });
+  return counts.length > 0 && counts.every(count => ['2', '二', '两'].includes(count));
+}
+
 function scoreQuestion(question, entries) {
   const [entry] = entries;
   const answer = typeof entry?.answer === 'string' ? entry.answer.trim() : null;
@@ -105,9 +120,7 @@ function scoreQuestion(question, entries) {
   const normalized = answer.normalize('NFKC').replace(/\s/gu, '');
   const issues = [];
   if (normalized !== question.expected) issues.push('WRONG_ANSWER');
-  const lastStep = steps.at(-1);
-  if (question.id === 'Q3' && normalized === question.expected &&
-    (typeof lastStep !== 'string' || lastStep.normalize('NFKC').replace(/\s/gu, '') !== '说谎人数=2')) {
+  if (question.id === 'Q3' && normalized === question.expected && !confirmsTwoLiars(steps.at(-1))) {
     issues.push('LOGIC_ANCHOR');
   }
   return { ...row, pass: issues.length === 0, issues };

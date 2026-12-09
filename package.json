@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-model-checkup",
-  "version": "1.1.2",
+  "version": "1.2.4",
   "private": true,
-  "description": "Run a five-question diagnostic on a connected model in under one minute.",
+  "description": "Run a 90-second model diagnostic with five text questions.",
   "type": "module",
   "engines": { "dsh": "^0.2.3-alpha.3" },
   "exports": {
