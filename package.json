@@ -1,10 +1,11 @@
 {
   "name": "@local/dsh-model-checkup",
-  "version": "1.2.6",
+  "version": "1.2.9",
   "private": true,
-  "description": "Run a 90-second model diagnostic with five text questions.",
+  "description": "Run a 90-second model diagnostic with six text questions.",
   "type": "module",
-  "engines": { "dsh": "^0.2.3-alpha.3" },
+  "engines": { "dsh": "^0.2.3-alpha.4" },
+  "scripts": { "test": "node --test tests/q3-anchor.test.mjs" },
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",

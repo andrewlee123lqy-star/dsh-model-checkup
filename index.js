@@ -1,6 +1,6 @@
 import { bounded, runCheckup } from './benchmark.js';
 
-export const inject = ['connection', 'webServer', 'llm', 'sessionController'];
+export const inject = ['connection', 'webServer', 'llm', 'modelController'];
 
 const success = value => ({ ok: true, value });
 const failure = (code, message) => ({ ok: false, error: { code, message, details: {} } });
@@ -8,7 +8,7 @@ const routePart = value => typeof value === 'string' && value.trim().length > 0 
 
 export function apply(ctx) {
   const llm = ctx.llm;
-  const sessions = ctx.sessionController;
+  const modelController = ctx.modelController;
   let activeRun;
 
   ctx.effect(() => () => activeRun?.abort());
@@ -17,7 +17,7 @@ export function apply(ctx) {
     if (peer.principal.kind !== 'owner') return failure('FORBIDDEN', 'Harness owner access is required.');
     if (method === 'models') {
       try {
-        const catalog = await bounded(10_000, signal, () => sessions.modelCatalog());
+        const catalog = await bounded(10_000, signal, () => modelController.catalog());
         const models = catalog.groups.flatMap(group => group.models.map(({ id, name, reasoning }) => ({
           id, name, provider: group.id, providerName: group.name,
           efforts: reasoning?.efforts.map(({ id, name }) => ({ id, name })) ?? [],

@@ -8,7 +8,7 @@ window.__ModuleLoader__.load({
     const storageKey = 'dsh.local-model-checkup.history.v1';
     const historyLimit = 5;
     const en = {
-      tab: 'Model checkup', intro: 'Test connected models on five text questions. The model request has a 90-second time limit.',
+      tab: 'Model checkup', intro: 'Test connected models on six text questions. The model request has a 90-second time limit.',
       model: 'Model to test', choose: 'Choose a model', start: 'Start checkup', reload: 'Refresh models', cancel: 'Cancel',
       discovering: 'Loading connected models…', noModels: 'No connected models were found. Add one in Harness settings and refresh.',
       catalogFailed: 'Some model catalogs could not be loaded. Refresh to try again.', catalogError: 'The model catalog could not be loaded.',
@@ -40,9 +40,12 @@ window.__ModuleLoader__.load({
       RESULT_ORDER: 'Each assigned question ID must appear once, in order.', ROW_SCHEMA: 'One or more result objects violate the field contract.',
       q4Note: 'Q4 checks observable language constraints. The meaning of the explanation is available for review in the report.',
       q4Question: 'Question: Explain overfitting in one sentence. Include “泛化” and “噪声”, omit “训练”, “模型”, and “数据”, and use 25–45 Chinese characters.',
+      electromagnetics: 'Electromagnetic theory',
+      q6Question: 'Question: What is the physical meaning of the wavenumber k = 2π/λ? Explain what it measures and give its unit.',
+      WAVENUMBER_MEANING: 'Explain the change in phase in radians per unit of distance.',
     };
     const zh = {
-      tab: '模型体检', intro: '体检包含五道文字题。模型请求限时 90 秒。',
+      tab: '模型体检', intro: '体检包含六道文字题。模型请求限时 90 秒。',
       model: '待测模型', choose: '请选择模型', start: '开始体检', reload: '刷新模型', cancel: '取消',
       discovering: '正在读取已接入的模型…', noModels: '未找到已接入的模型。请在 Harness 设置中添加模型后刷新。',
       catalogFailed: '部分服务商的模型列表加载失败，可以刷新重试。', catalogError: '无法读取模型列表。',
@@ -73,6 +76,9 @@ window.__ModuleLoader__.load({
       RESULT_ORDER: '本次题号须各出现一次且顺序固定。', ROW_SCHEMA: '至少一题的对象字段不合规范。',
       q4Note: 'Q4 自动检查可量化的文字约束，解释是否准确可在下方查看原答案。',
       q4Question: '题目：一句话解释“过拟合”，包含“泛化”和“噪声”，禁用“训练”、“模型”、“数据”，25–45 个汉字。',
+      electromagnetics: '电磁场理论',
+      q6Question: '题目：在电磁场理论中，波数 k = 2π/λ 的物理含义是什么？请解释它表示什么量，并给出单位。',
+      WAVENUMBER_MEANING: '请说明每单位距离内的相位变化量，以弧度计。',
     };
 
     const css = `
@@ -174,6 +180,7 @@ window.__ModuleLoader__.load({
             h('span', { className: `status ${row.pass ? 'good' : 'bad'}` }, t(row.pass ? 'passed' : 'failed'))),
           h('div', { className: 'details-body' },
             row.id === 'Q4' && h('p', null, t('q4Question')),
+            row.id === 'Q6' && row.dimension === 'electromagnetics' && h('p', null, t('q6Question')),
             h('p', null, `${t('answer')} · ${row.answer ?? '—'}`),
             row.expected && h('p', null, `${t('expected')} · ${row.expected}`),
             row.hanCount !== undefined && h('p', null, `${t('hanCount')} · ${row.hanCount}`),

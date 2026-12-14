@@ -24,6 +24,11 @@ const questions = [
     id: 'Q5', dimension: 'state', expected: '1,7,true',
     prompt: '初始 x=4、y=7、flag=false。依次执行：① 若 y-x>2，令 x=x*2，否则令 y=y+3。② 令 flag 等于 (x+y)%5==0。③ 若 flag 为真，令 x=x-y，否则令 y=y-x。求最终状态。answer 用“x的值,y的值,flag的值”，布尔值小写。',
   },
+  {
+    id: 'Q6', dimension: 'electromagnetics',
+    prompt: '在电磁场理论中，波数 k = 2π/λ 的物理含义是什么？请在 answer 中解释它表示什么量，并给出单位。',
+    expected: '沿传播方向，每 1 米（单位空间长度）内的相位变化量，单位为弧度每米（rad/m）。它衡量相位在空间中变化的快慢，即空间角频率。',
+  },
 ];
 const lastId = questions.at(-1).id;
 const system = `你正在回答 ${questions.length} 道模型能力测试题。只输出一个纯 JSON 对象，不要加 Markdown 或对象之外的文字。
@@ -79,8 +84,8 @@ function confirmsTwoLiars(step) {
   if (typeof step !== 'string') return false;
   const normalized = step.normalize('NFKC').replace(/\s/gu, '');
   const clauses = normalized.split(/[,。;、!?]/u);
-  const prefix = /^(?:(?:因此|所以|故|实际|最终|可知|可见|由此|推出|可推出|由三句话(?:推出|可知)|结论):?)*/u;
-  const statedCount = /^(?:说谎人数(?:=|为|是|:)|(?:说谎者|说谎的)(?:共有|有|为|是))([0-9]+|[零一二三四五六七八九十两]+)(?:个?人|名|位)?(?=$|\.$|[)」”]|(?:这?与)(?:题设|题干|题目|前提))/u;
+  const prefix = /^(?:(?:因此|所以|故|实际|最终|可知|可见|由此|推出|可推出|结论):?|(?:仅|只)?(?:按|根据|由|从)?(?:上述|这)?三句话(?:推出|可知|推导|计算)?:?)*/u;
+  const statedCount = /^(?:说谎人数(?:=|为|是|:)|(?:说谎者|说谎的人|说谎的)(?:共有|有|为|是))([0-9]+|[零一二三四五六七八九十两]+)(?:个?人|名|位)?(?=$|\.$|[)」”]|(?:这?与)(?:题设|题干|题目|前提))/u;
   const naturalCount = /^(?:共有|恰有|有|共)?([0-9]+|[零一二三四五六七八九十两]+)(?:(?:个?人|名|位)(?:在?说谎|是说谎者)|(?:个|名|位)说谎者)(?=$|\.$|[)」”]|(?:这?与)(?:题设|题干|题目|前提))/u;
   const counts = clauses.flatMap(clause => {
     const conclusion = clause.replace(prefix, '');
@@ -88,6 +93,17 @@ function confirmsTwoLiars(step) {
     return count === undefined ? [] : [count];
   });
   return counts.length > 0 && counts.every(count => ['2', '二', '两'].includes(count));
+}
+
+function explainsWavenumber(answer) {
+  const normalized = answer.normalize('NFKC').toLowerCase().replace(/\s|[{}]/gu, '');
+  const spatialRate = /(?:沿(?:波的)?传播方向)?每(?:[1一]个?)?(?:米|m\b|单位(?:空间)?(?:长度|距离|位移))|单位(?:空间)?(?:长度|距离|位移)|相位(?:对|随)(?:空间|位置|距离|传播距离|位移|z\b|x\b).{0,12}(?:导数|梯度|变化率)/u;
+  const angularUnit = /弧度|\brad(?=\/|[·⋅*m(]|\b)/u;
+  const phaseChange = /相位.{0,12}(?:变化|改变量|差值?|增量|增加|推进|转过|转动|旋转|累积|累计|积累|摆动|梯度|导数)|(?:变化|推进|转过|累积|积累|改变|增加).{0,24}相位/u;
+  const perMeterUnit = /rad(?:\/(?:m(?:eter|etre)?s?|米)|[·⋅*]?m(?:\^?[-−]1))|弧度(?:\/米|每米)/u;
+  const contradictsMeaning = /(?:不表示|不代表|不是|并非)(?:沿传播方向)?(?:每米|单位(?:空间)?长度|空间角频率|相位变化)|(?:单位(?:是|为)|[，,；;。])(?:为)?(?:rad\/(?:s|秒)|弧度每秒|hz)(?![a-z])/u;
+  return angularUnit.test(normalized) && phaseChange.test(normalized) &&
+    (spatialRate.test(normalized) || perMeterUnit.test(normalized)) && !contradictsMeaning.test(normalized);
 }
 
 function scoreQuestion(question, entries) {
@@ -115,6 +131,10 @@ function scoreQuestion(question, entries) {
   if (question.id === 'Q4') {
     const result = checkConstraints(answer);
     return { ...row, ...result, pass: result.issues.length === 0 };
+  }
+  if (question.id === 'Q6') {
+    const pass = explainsWavenumber(answer);
+    return { ...row, pass, issues: pass ? [] : ['WAVENUMBER_MEANING'] };
   }
 
   const normalized = answer.normalize('NFKC').replace(/\s/gu, '');
