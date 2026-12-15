@@ -17,3 +17,5 @@ Open **Plugins → Model checkup**, choose a connected model and a supported rea
 Version 1.2.8 adapts to DSH `0.2.3-alpha.4`: the Host model list now comes from `ctx.modelController.catalog()` (the `sessionController.modelCatalog()` method is gone in alpha.4). `engines.dsh` is `^0.2.3-alpha.4`. The Client page and the `llm.isModelInCatalog` / `llm.prepareCall` streaming API used by the run path are unchanged in alpha.4.
 
 Version 1.2.9 fixes the Q3 logic anchor: the last step of Q3 may lead with count phrasing such as `仅按三句话推出` / `根据三句话可知` before `说谎人数=2` (previously the anchor regex only accepted `由三句话推出` and marked a correct run as failed). `npm test` runs the Q3 anchor regression tests in `tests/q3-anchor.test.mjs`.
+
+Version 1.2.10 adapts to DSH `0.3.0-rc.2`: `engines.dsh` is `^0.3.0-rc.2`. The Host model list (`ctx.modelController.catalog()`), the `ctx.connection.rpc` channel, and the `llm.isModelInCatalog` / `llm.prepareCall` streaming path are verified against 0.3.0-rc.2.
